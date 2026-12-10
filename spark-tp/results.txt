@@ -1,0 +1,264 @@
+
+==================================================================
+0. Demarrage de Docker et de HDFS
+==================================================================
+Safe mode is OFF
+datanode: Up 39 minutes
+namenode: Up 39 minutes
+
+==================================================================
+Q0.1 Copie de employee.json dans HDFS
+==================================================================
+$ hdfs dfs -mkdir -p /user/cloudera/tp_spark
+$ hdfs dfs -put employee.json /user/cloudera/tp_spark/
+$ hdfs dfs -ls /user/cloudera/tp_spark
+Found 2 items
+-rw-r--r--   1 hadoop supergroup        942 2026-12-10 00:26 /user/cloudera/tp_spark/employee.json
+drwxrwxrwx   - spark  supergroup          0 2026-12-10 00:18 /user/cloudera/tp_spark/sortie
+
+==================================================================
+Lancement de spark-shell (apache/spark:3.5.6) et execution de Q0.2 a B2
+==================================================================
+Spark context Web UI available at http://02b11605a84f:4040
+Spark context available as 'sc' (master = local[*], app id = local-1796862390011).
+Spark session available as 'spark'.
+warning: two deprecations (since 2.0.0)
+warning: one deprecation (since 2.2.0)
+warning: three deprecations in total; for details, enable `:setting -deprecation' or `:replay -deprecation'
+
+==================== Q0.2 Version de Spark ====================
+sc.version = 3.5.6
+
+==================== Q0.3 Import des fonctions + variable chemin ====================
+chemin + "employee.json" = hdfs://namenode:8020/user/cloudera/tp_spark/employee.json
+
+==================== Q1.1 Lecture naive : sqlContext.read.json(chemin + "employee.json") ====================
+root
+ |-- _corrupt_record: string (nullable = true)
+
+Nombre de colonnes : 1 -> _corrupt_record
+
+==================== Q1.2 Lecture correcte : wholeTextFiles ====================
+Remarque Spark 3.5 : l'option multiLine fonctionne aussi :
+root
+ |-- employees: array (nullable = true)
+ |    |-- element: struct (containsNull = true)
+ |    |    |-- emailAddress: string (nullable = true)
+ |    |    |-- employeeCode: string (nullable = true)
+ |    |    |-- firstName: string (nullable = true)
+ |    |    |-- image: string (nullable = true)
+ |    |    |-- jobTitleName: string (nullable = true)
+ |    |    |-- lastName: string (nullable = true)
+ |    |    |-- techstack: array (nullable = true)
+ |    |    |    |-- element: string (containsNull = true)
+ |    |    |-- userName: string (nullable = true)
+
+
+==================== Q1.3 Schema et nombre de lignes de df ====================
+root
+ |-- employees: array (nullable = true)
+ |    |-- element: struct (containsNull = true)
+ |    |    |-- emailAddress: string (nullable = true)
+ |    |    |-- employeeCode: string (nullable = true)
+ |    |    |-- firstName: string (nullable = true)
+ |    |    |-- image: string (nullable = true)
+ |    |    |-- jobTitleName: string (nullable = true)
+ |    |    |-- lastName: string (nullable = true)
+ |    |    |-- techstack: array (nullable = true)
+ |    |    |    |-- element: string (containsNull = true)
+ |    |    |-- userName: string (nullable = true)
+
+df.count() = 1
+
+==================== Q1.4 explode(col("employees")) ====================
++------------+------------+---------+---------------------------------------------------------------------------------------------+------------------+---------+-----------------------------------------+--------+
+|emailAddress|employeeCode|firstName|image                                                                                        |jobTitleName      |lastName |techstack                                |userName|
++------------+------------+---------+---------------------------------------------------------------------------------------------+------------------+---------+-----------------------------------------+--------+
+|fe@gmail.com|E1          |NULL     |https://trio.dev/static/46a74b0f7c9b47353ea207a29731bc51/263a75529a1752b75d64f9f21fd07c92.jpg|Frontend Developer|NULL     |[React, javascript, html, css]           |Frontend|
+|be@gmail.com|E2          |NULL     |https://s3.studytonight.com/curious/uploads/pictures/1631204081-106730.png                   |Backend Developer |NULL     |[React, Node, php]                       |Backend |
+|fs@gmail.com|E3          |Fullstack|https://www.reachfirst.com/wp-content/uploads/2018/08/Web-Development.jpg                    |NULL              |Developer|[React, javascript, node, php, html, css]|NULL    |
++------------+------------+---------+---------------------------------------------------------------------------------------------+------------------+---------+-----------------------------------------+--------+
+
+emp.count() = 3
+
+==================== Q1.5 Colonnes employeeCode, userName, jobTitleName, emailAddress ====================
++------------+--------+------------------+------------+
+|employeeCode|userName|      jobTitleName|emailAddress|
++------------+--------+------------------+------------+
+|          E1|Frontend|Frontend Developer|fe@gmail.com|
+|          E2| Backend| Backend Developer|be@gmail.com|
+|          E3|    NULL|              NULL|fs@gmail.com|
++------------+--------+------------------+------------+
+
+
+==================== Q1.6 Colonne nom_complet (coalesce) ====================
++------------+-------------------+
+|employeeCode|        nom_complet|
++------------+-------------------+
+|          E1|           Frontend|
+|          E2|            Backend|
+|          E3|Fullstack Developer|
++------------+-------------------+
+
+
+==================== Q1.7 Colonne nb_technos (size) ====================
++------------+-------------------+----------+
+|employeeCode|        nom_complet|nb_technos|
++------------+-------------------+----------+
+|          E3|Fullstack Developer|         6|
+|          E1|           Frontend|         4|
+|          E2|            Backend|         3|
++------------+-------------------+----------+
+
+
+==================== Q1.8 Employes qui connaissent React ====================
++------------+-------------------+-----------------------------------------+
+|employeeCode|nom_complet        |techstack                                |
++------------+-------------------+-----------------------------------------+
+|E1          |Frontend           |[React, javascript, html, css]           |
+|E2          |Backend            |[React, Node, php]                       |
+|E3          |Fullstack Developer|[React, javascript, node, php, html, css]|
++------------+-------------------+-----------------------------------------+
+
+==================== Q1.8 Employes qui connaissent node ====================
++------------+-------------------+-----------------------------------------+
+|employeeCode|nom_complet        |techstack                                |
++------------+-------------------+-----------------------------------------+
+|E3          |Fullstack Developer|[React, javascript, node, php, html, css]|
++------------+-------------------+-----------------------------------------+
+
+
+==================== Q1.9 Table (employe, technologie) ====================
+tech.count() = 13
++----------+-----+
+|    techno|count|
++----------+-----+
+|     react|    3|
+|      html|    2|
+|javascript|    2|
+|       css|    2|
+|      node|    2|
+|       php|    2|
++----------+-----+
+
+Pour comparaison, comptage sur tech (non normalisee) :
++----------+-----+
+|    techno|count|
++----------+-----+
+|     React|    3|
+|      html|    2|
+|javascript|    2|
+|       css|    2|
+|       php|    2|
+|      Node|    1|
+|      node|    1|
++----------+-----+
+
+
+==================== Q1.10 Spark SQL : technologies connues par au moins 2 employes ====================
+--- Table emp_tech (normalisee) :
++----------+-----------+
+|    techno|nb_employes|
++----------+-----------+
+|     react|          3|
+|       css|          2|
+|      html|          2|
+|javascript|          2|
+|      node|          2|
+|       php|          2|
++----------+-----------+
+
+--- Table emp_tech_brut (tech, non normalisee) :
++----------+-----------+
+|    techno|nb_employes|
++----------+-----------+
+|     React|          3|
+|       css|          2|
+|      html|          2|
+|javascript|          2|
+|       php|          2|
++----------+-----------+
+
+
+==================== Q1.11 Sauvegarde Parquet puis relecture ====================
+root
+ |-- emailAddress: string (nullable = true)
+ |-- employeeCode: string (nullable = true)
+ |-- firstName: string (nullable = true)
+ |-- image: string (nullable = true)
+ |-- jobTitleName: string (nullable = true)
+ |-- lastName: string (nullable = true)
+ |-- techstack: array (nullable = true)
+ |    |-- element: string (containsNull = true)
+ |-- userName: string (nullable = true)
+ |-- nom_complet: string (nullable = true)
+ |-- nb_technos: integer (nullable = true)
+
+relu.count() = 3
+
+==================== B1 Colonne domaine_email ====================
++------------+------------+-------------+
+|employeeCode|emailAddress|domaine_email|
++------------+------------+-------------+
+|E1          |fe@gmail.com|gmail.com    |
+|E2          |be@gmail.com|gmail.com    |
+|E3          |fs@gmail.com|gmail.com    |
++------------+------------+-------------+
+
+
+==================== B2 Sauvegarde de techNorm en JSON ====================
+Ecriture terminee (voir hdfs dfs -cat plus bas)
+
+==================== R3 printSchema() vs show() sur emp3 ====================
+root
+ |-- emailAddress: string (nullable = true)
+ |-- employeeCode: string (nullable = true)
+ |-- firstName: string (nullable = true)
+ |-- image: string (nullable = true)
+ |-- jobTitleName: string (nullable = true)
+ |-- lastName: string (nullable = true)
+ |-- techstack: array (nullable = true)
+ |    |-- element: string (containsNull = true)
+ |-- userName: string (nullable = true)
+ |-- nom_complet: string (nullable = false)
+ |-- nb_technos: integer (nullable = false)
+
++------------+-------------------+----------+
+|employeeCode|        nom_complet|nb_technos|
++------------+-------------------+----------+
+|          E1|           Frontend|         4|
+|          E2|            Backend|         3|
+|          E3|Fullstack Developer|         6|
++------------+-------------------+----------+
+
+
+==================================================================
+Q1.11 Ce que Spark a cree dans HDFS (hdfs dfs -ls)
+==================================================================
+Found 2 items
+-rw-r--r--   3 spark supergroup          0 2026-12-10 00:26 /user/cloudera/tp_spark/sortie/employes/_SUCCESS
+-rw-r--r--   3 spark supergroup       3659 2026-12-10 00:26 /user/cloudera/tp_spark/sortie/employes/part-00000-962b0252-4c25-4cab-a7bd-affb5f8a79ae-c000.snappy.parquet
+
+==================================================================
+B2 Fichier JSON produit (hdfs dfs -cat)
+==================================================================
+Found 2 items
+-rw-r--r--   3 spark supergroup          0 2026-12-10 00:26 /user/cloudera/tp_spark/sortie/technologies_json/_SUCCESS
+-rw-r--r--   3 spark supergroup        505 2026-12-10 00:26 /user/cloudera/tp_spark/sortie/technologies_json/part-00000-8dc43cda-e7bc-438b-b886-9b8940fcf697-c000.json
+{"employeeCode":"E1","techno":"react"}
+{"employeeCode":"E1","techno":"javascript"}
+{"employeeCode":"E1","techno":"html"}
+{"employeeCode":"E1","techno":"css"}
+{"employeeCode":"E2","techno":"react"}
+{"employeeCode":"E2","techno":"node"}
+{"employeeCode":"E2","techno":"php"}
+{"employeeCode":"E3","techno":"react"}
+{"employeeCode":"E3","techno":"javascript"}
+{"employeeCode":"E3","techno":"node"}
+{"employeeCode":"E3","techno":"php"}
+{"employeeCode":"E3","techno":"html"}
+{"employeeCode":"E3","techno":"css"}
+
+==================================================================
+FIN DU TP SPARK - resultats enregistres dans tp_spark_resultats.txt
+==================================================================
