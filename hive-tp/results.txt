@@ -1,0 +1,828 @@
+
+==================================================================
+0. Démarrage de Docker, Hadoop et Hive
+==================================================================
+Attente de HiveServer2...
+hive4: Up 8 seconds
+hive-metastore: Up 38 seconds
+datanode: Up 17 minutes
+nodemanager: Up 17 minutes
+resourcemanager: Up 17 minutes
+namenode: Up 17 minutes
+
+==================================================================
+0bis. Copie de vol.csv dans les conteneurs + nettoyage des essais précédents
+==================================================================
+Fichier local (dans le conteneur hive4) :
+-rw-r--r-- 1 501 dialout 2924 Jan  5  2025 /tmp/vol.csv
+
+==================================================================
+Q2. CREATE DATABASE analyse
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/
+INFO  : Compiling command(queryId=hive_20261210000357_8a083689-4966-4329-97e0-db1fda29dcc0): CREATE DATABASE IF NOT EXISTS analyse COMMENT 'TP vols aeriens'
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000357_8a083689-4966-4329-97e0-db1fda29dcc0); Time taken: 0.005 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000357_8a083689-4966-4329-97e0-db1fda29dcc0): CREATE DATABASE IF NOT EXISTS analyse COMMENT 'TP vols aeriens'
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000357_8a083689-4966-4329-97e0-db1fda29dcc0); Time taken: 0.004 seconds
+No rows affected (0.038 seconds)
+
+==================================================================
+Q3. Warehouse dans HDFS
+==================================================================
+Found 1 items
+drwxr-xr-x   - hive supergroup          0 2026-12-10 00:03 /opt/hive/data/warehouse/analyse.db
+
+==================================================================
+Q4. SHOW DATABASES / USE / DESCRIBE DATABASE
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/
+INFO  : Compiling command(queryId=hive_20261210000359_999cdf2a-8267-4253-b6a6-fbb7c4e9c715): SHOW DATABASES
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:database_name, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000359_999cdf2a-8267-4253-b6a6-fbb7c4e9c715); Time taken: 0.007 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000359_999cdf2a-8267-4253-b6a6-fbb7c4e9c715): SHOW DATABASES
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000359_999cdf2a-8267-4253-b6a6-fbb7c4e9c715); Time taken: 0.017 seconds
++----------------+
+| database_name  |
++----------------+
+| analyse        |
+| default        |
++----------------+
+2 rows selected (0.075 seconds)
+INFO  : Compiling command(queryId=hive_20261210000359_35f8be59-0527-482d-86a7-df6b99168e84): USE analyse
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000359_35f8be59-0527-482d-86a7-df6b99168e84); Time taken: 0.001 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000359_35f8be59-0527-482d-86a7-df6b99168e84): USE analyse
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000359_35f8be59-0527-482d-86a7-df6b99168e84); Time taken: 0.001 seconds
+No rows affected (0.006 seconds)
+INFO  : Compiling command(queryId=hive_20261210000359_027089c3-1afb-44d4-aa56-8fdca7636125): DESCRIBE DATABASE analyse
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:db_name, type:string, comment:from deserializer), FieldSchema(name:comment, type:string, comment:from deserializer), FieldSchema(name:location, type:string, comment:from deserializer), FieldSchema(name:managedlocation, type:string, comment:from deserializer), FieldSchema(name:owner_name, type:string, comment:from deserializer), FieldSchema(name:owner_type, type:string, comment:from deserializer), FieldSchema(name:connector_name, type:string, comment:from deserializer), FieldSchema(name:remote_dbname, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000359_027089c3-1afb-44d4-aa56-8fdca7636125); Time taken: 0.005 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000359_027089c3-1afb-44d4-aa56-8fdca7636125): DESCRIBE DATABASE analyse
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000359_027089c3-1afb-44d4-aa56-8fdca7636125); Time taken: 0.006 seconds
++----------+------------------+----------------------------------------------------+------------------+-------------+-------------+-----------------+----------------+
+| db_name  |     comment      |                      location                      | managedlocation  | owner_name  | owner_type  | connector_name  | remote_dbname  |
++----------+------------------+----------------------------------------------------+------------------+-------------+-------------+-----------------+----------------+
+| analyse  | TP vols aeriens  | hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db |                  | hive        | USER        |                 |                |
+1 row selected (0.017 seconds)
++----------+------------------+----------------------------------------------------+------------------+-------------+-------------+-----------------+----------------+
+
+==================================================================
+Q5. CREATE TABLE vol1 (interne)
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000400_a9098916-0389-41c4-95b5-f11082b48331): CREATE TABLE vol1 (year INT, month INT, day INT, fl STRING, dep STRING, arr STRING, distance INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY '\073' STORED AS TEXTFILE
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000400_a9098916-0389-41c4-95b5-f11082b48331); Time taken: 0.007 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000400_a9098916-0389-41c4-95b5-f11082b48331): CREATE TABLE vol1 (year INT, month INT, day INT, fl STRING, dep STRING, arr STRING, distance INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY '\073' STORED AS TEXTFILE
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000400_a9098916-0389-41c4-95b5-f11082b48331); Time taken: 0.172 seconds
+No rows affected (0.194 seconds)
+--- Contenu de analyse.db après CREATE TABLE :
+Found 1 items
+drwxr-xr-x   - hive supergroup          0 2026-12-10 00:04 /opt/hive/data/warehouse/analyse.db/vol1
+--- Contenu du dossier vol1 (vide) :
+
+==================================================================
+Q6. SHOW TABLES
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000403_bd677065-2491-4c9f-a4dc-5331a7e19673): SHOW TABLES
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:tab_name, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000403_bd677065-2491-4c9f-a4dc-5331a7e19673); Time taken: 0.004 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000403_bd677065-2491-4c9f-a4dc-5331a7e19673): SHOW TABLES
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000403_bd677065-2491-4c9f-a4dc-5331a7e19673); Time taken: 0.04 seconds
++-----------+
+| tab_name  |
++-----------+
+| vol1      |
++-----------+
+1 row selected (0.072 seconds)
+
+==================================================================
+Q7. DESCRIBE / DESCRIBE FORMATTED / SHOW CREATE TABLE vol1
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000404_b6e0da8a-83be-496a-a233-b7c153f6cb80): DESCRIBE vol1
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:col_name, type:string, comment:from deserializer), FieldSchema(name:data_type, type:string, comment:from deserializer), FieldSchema(name:comment, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000404_b6e0da8a-83be-496a-a233-b7c153f6cb80); Time taken: 0.018 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000404_b6e0da8a-83be-496a-a233-b7c153f6cb80): DESCRIBE vol1
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000404_b6e0da8a-83be-496a-a233-b7c153f6cb80); Time taken: 0.012 seconds
++-----------+------------+----------+
+| col_name  | data_type  | comment  |
++-----------+------------+----------+
+| year      | int        |          |
+| month     | int        |          |
+| day       | int        |          |
+| fl        | string     |          |
+| dep       | string     |          |
+| arr       | string     |          |
+| distance  | int        |          |
++-----------+------------+----------+
+7 rows selected (0.075 seconds)
+INFO  : Compiling command(queryId=hive_20261210000404_a5218fa0-6fbe-490a-9cd6-86383964903f): DESCRIBE FORMATTED vol1
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:col_name, type:string, comment:from deserializer), FieldSchema(name:data_type, type:string, comment:from deserializer), FieldSchema(name:comment, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000404_a5218fa0-6fbe-490a-9cd6-86383964903f); Time taken: 0.007 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000404_a5218fa0-6fbe-490a-9cd6-86383964903f): DESCRIBE FORMATTED vol1
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000404_a5218fa0-6fbe-490a-9cd6-86383964903f); Time taken: 0.022 seconds
++-------------------------------+----------------------------------------------------+----------------------------------------------------+
+|           col_name            |                     data_type                      |                      comment                       |
++-------------------------------+----------------------------------------------------+----------------------------------------------------+
+| year                          | int                                                |                                                    |
+| month                         | int                                                |                                                    |
+| day                           | int                                                |                                                    |
+| fl                            | string                                             |                                                    |
+| dep                           | string                                             |                                                    |
+| arr                           | string                                             |                                                    |
+| distance                      | int                                                |                                                    |
+|                               | NULL                                               | NULL                                               |
+| # Detailed Table Information  | NULL                                               | NULL                                               |
+| Database:                     | analyse                                            | NULL                                               |
+| OwnerType:                    | USER                                               | NULL                                               |
+| Owner:                        | hive                                               | NULL                                               |
+| CreateTime:                   | Thu Dec 10 00:04:00 UTC 2026                       | NULL                                               |
+| LastAccessTime:               | UNKNOWN                                            | NULL                                               |
+| Retention:                    | 0                                                  | NULL                                               |
+| Location:                     | hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db/vol1 | NULL                                               |
+| Table Type:                   | MANAGED_TABLE                                      | NULL                                               |
+| Table Parameters:             | NULL                                               | NULL                                               |
+|                               | COLUMN_STATS_ACCURATE                              | {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"arr\":\"true\",\"day\":\"true\",\"dep\":\"true\",\"distance\":\"true\",\"fl\":\"true\",\"month\":\"true\",\"year\":\"true\"}} |
+|                               | bucketing_version                                  | 2                                                  |
+|                               | numFiles                                           | 0                                                  |
+|                               | numRows                                            | 0                                                  |
+|                               | rawDataSize                                        | 0                                                  |
+|                               | totalSize                                          | 0                                                  |
+|                               | transient_lastDdlTime                              | 1796861040                                         |
+|                               | NULL                                               | NULL                                               |
+| # Storage Information         | NULL                                               | NULL                                               |
+| SerDe Library:                | org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe | NULL                                               |
+| InputFormat:                  | org.apache.hadoop.mapred.TextInputFormat           | NULL                                               |
+| OutputFormat:                 | org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat | NULL                                               |
+| Compressed:                   | No                                                 | NULL                                               |
+| Num Buckets:                  | -1                                                 | NULL                                               |
+| Bucket Columns:               | []                                                 | NULL                                               |
+| Sort Columns:                 | []                                                 | NULL                                               |
+| Storage Desc Params:          | NULL                                               | NULL                                               |
+|                               | field.delim                                        | ;                                                  |
+|                               | serialization.format                               | ;                                                  |
++-------------------------------+----------------------------------------------------+----------------------------------------------------+
+37 rows selected (0.036 seconds)
+INFO  : Compiling command(queryId=hive_20261210000404_9dbfd1a3-fd37-443d-81a7-fc5b7318fff8): SHOW CREATE TABLE vol1
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:createtab_stmt, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000404_9dbfd1a3-fd37-443d-81a7-fc5b7318fff8); Time taken: 0.007 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000404_9dbfd1a3-fd37-443d-81a7-fc5b7318fff8): SHOW CREATE TABLE vol1
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000404_9dbfd1a3-fd37-443d-81a7-fc5b7318fff8); Time taken: 0.031 seconds
++----------------------------------------------------+
+|                   createtab_stmt                   |
++----------------------------------------------------+
+| CREATE TABLE `vol1`(                               |
+|   `year` int,                                      |
+|   `month` int,                                     |
+|   `day` int,                                       |
+|   `fl` string,                                     |
+|   `dep` string,                                    |
+|   `arr` string,                                    |
+|   `distance` int)                                  |
+| ROW FORMAT SERDE                                   |
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'  |
+| WITH SERDEPROPERTIES (                             |
+|   'field.delim'='\;',                              |
+|   'serialization.format'='\;')                     |
+| STORED AS INPUTFORMAT                              |
+|   'org.apache.hadoop.mapred.TextInputFormat'       |
+| OUTPUTFORMAT                                       |
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat' |
+| LOCATION                                           |
+|   'hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db/vol1' |
+| TBLPROPERTIES (                                    |
+|   'bucketing_version'='2',                         |
+|   'transient_lastDdlTime'='1796861040')            |
++----------------------------------------------------+
+22 rows selected (0.044 seconds)
+
+==================================================================
+Q8. LOAD DATA LOCAL INPATH ... OVERWRITE INTO TABLE vol1
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000405_b3d22e3f-26c2-4737-95e8-d5f221a8a02e): LOAD DATA LOCAL INPATH '/tmp/vol.csv' OVERWRITE INTO TABLE vol1
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000405_b3d22e3f-26c2-4737-95e8-d5f221a8a02e); Time taken: 0.018 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000405_b3d22e3f-26c2-4737-95e8-d5f221a8a02e): LOAD DATA LOCAL INPATH '/tmp/vol.csv' OVERWRITE INTO TABLE vol1
+INFO  : Starting task [Stage-0:MOVE] in serial mode
+INFO  : Loading data to table analyse.vol1 from file:/tmp/vol.csv
+INFO  : Starting task [Stage-1:STATS] in serial mode
+INFO  : Executing stats task
+INFO  : Table analyse.vol1 stats: [numFiles=1, numRows=0, totalSize=2924, rawDataSize=0, numFilesErasureCoded=0]
+INFO  : Completed executing command(queryId=hive_20261210000405_b3d22e3f-26c2-4737-95e8-d5f221a8a02e); Time taken: 0.159 seconds
+No rows affected (0.195 seconds)
+--- Dossier vol1 dans HDFS :
+Found 1 items
+-rw-r--r--   1 hive supergroup       2924 2026-12-10 00:04 /opt/hive/data/warehouse/analyse.db/vol1/vol.csv
+--- Le fichier local existe-t-il toujours ?
+-rw-r--r-- 1 501 dialout 2924 Jan  5  2025 /tmp/vol.csv
+
+==================================================================
+Q9. Premières requêtes (moteur MapReduce)
+==================================================================
+>>> SELECT * FROM vol1 LIMIT 10;
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.036 seconds)
+INFO  : Compiling command(queryId=hive_20261210000407_702c0853-916b-47f3-8913-808ac973e5e5): SELECT * FROM vol1 LIMIT 10
+INFO  : No Stats for analyse@vol1, Columns: arr, month, distance, year, fl, day, dep
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:vol1.year, type:int, comment:null), FieldSchema(name:vol1.month, type:int, comment:null), FieldSchema(name:vol1.day, type:int, comment:null), FieldSchema(name:vol1.fl, type:string, comment:null), FieldSchema(name:vol1.dep, type:string, comment:null), FieldSchema(name:vol1.arr, type:string, comment:null), FieldSchema(name:vol1.distance, type:int, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000407_702c0853-916b-47f3-8913-808ac973e5e5); Time taken: 0.072 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000407_702c0853-916b-47f3-8913-808ac973e5e5): SELECT * FROM vol1 LIMIT 10
+INFO  : Completed executing command(queryId=hive_20261210000407_702c0853-916b-47f3-8913-808ac973e5e5); Time taken: 0.0 seconds
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+| vol1.year  | vol1.month  | vol1.day  | vol1.fl  | vol1.dep  | vol1.arr  | vol1.distance  |
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+| 2008       | 1           | 3         | N772SW   | IAD       | TPA       | 810            |
+| 2008       | 1           | 3         | N428WN   | IND       | BWI       | 515            |
+| 2008       | 1           | 3         | N612SW   | IND       | BWI       | 515            |
+| 2008       | 1           | 3         | N464WN   | IND       | BWI       | 515            |
+| 2008       | 1           | 3         | N726SW   | IND       | JAX       | 688            |
+| 2008       | 1           | 3         | N763SW   | IND       | LAS       | 1591           |
+| 2008       | 1           | 3         | N428WN   | IND       | LAS       | 1591           |
+| 2008       | 1           | 3         | N689SW   | IND       | MCI       | 451            |
+| 2008       | 1           | 3         | N648SW   | IND       | MCI       | 451            |
+| 2008       | 1           | 3         | N690SW   | IND       | MCO       | 828            |
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+10 rows selected (0.111 seconds)
+>>> SELECT COUNT(*) FROM vol1;
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.032 seconds)
+INFO  : Compiling command(queryId=hive_20261210000408_8f0e8795-f1d1-4c50-b906-e3605a09b474): SELECT COUNT(*) FROM vol1
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:_c0, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000408_8f0e8795-f1d1-4c50-b906-e3605a09b474); Time taken: 0.101 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000408_8f0e8795-f1d1-4c50-b906-e3605a09b474): SELECT COUNT(*) FROM vol1
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000408_8f0e8795-f1d1-4c50-b906-e3605a09b474
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks determined at compile time: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local1867952466_0001
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:09,744 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.2 sec
+INFO  : MapReduce Total cumulative CPU time: 200 msec
+INFO  : Ended Job = job_local1867952466_0001
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.2 sec   HDFS Read: 11696 HDFS Write: 5951 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 200 msec
+INFO  : Completed executing command(queryId=hive_20261210000408_8f0e8795-f1d1-4c50-b906-e3605a09b474); Time taken: 1.324 seconds
++------+
+| _c0  |
++------+
+| 100  |
++------+
+1 row selected (1.459 seconds)
+>>> SELECT year, dep, COUNT(fl) AS nb_vols FROM vol1 GROUP BY year, dep;
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.034 seconds)
+INFO  : Compiling command(queryId=hive_20261210000410_0f40549d-9ecf-4226-82ce-7c2c4e14789f): SELECT year, dep, COUNT(fl) AS nb_vols FROM vol1 GROUP BY year, dep
+INFO  : No Stats for analyse@vol1, Columns: year, fl, dep
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:year, type:int, comment:null), FieldSchema(name:dep, type:string, comment:null), FieldSchema(name:nb_vols, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000410_0f40549d-9ecf-4226-82ce-7c2c4e14789f); Time taken: 0.052 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000410_0f40549d-9ecf-4226-82ce-7c2c4e14789f): SELECT year, dep, COUNT(fl) AS nb_vols FROM vol1 GROUP BY year, dep
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000410_0f40549d-9ecf-4226-82ce-7c2c4e14789f
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks not specified. Estimated from input data size: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local246557431_0002
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:11,984 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.04 sec
+INFO  : MapReduce Total cumulative CPU time: 40 msec
+INFO  : Ended Job = job_local246557431_0002
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.04 sec   HDFS Read: 17750 HDFS Write: 6283 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 40 msec
+INFO  : Completed executing command(queryId=hive_20261210000410_0f40549d-9ecf-4226-82ce-7c2c4e14789f); Time taken: 1.171 seconds
++-------+------+----------+
+| year  | dep  | nb_vols  |
++-------+------+----------+
+| 2008  | IAD  | 1        |
+| 2008  | IND  | 17       |
+| 2008  | ISP  | 28       |
+| 2008  | JAN  | 9        |
+| 2008  | JAX  | 23       |
+| 2008  | LAS  | 22       |
++-------+------+----------+
+6 rows selected (1.257 seconds)
+
+==================================================================
+Q10. Schema-on-read : distance IS NULL
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.032 seconds)
+INFO  : Compiling command(queryId=hive_20261210000412_455512d7-1fd8-4b97-896b-cc612a5c2d73): SELECT COUNT(*) FROM vol1 WHERE distance IS NULL
+INFO  : No Stats for analyse@vol1, Columns: distance
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:_c0, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000412_455512d7-1fd8-4b97-896b-cc612a5c2d73); Time taken: 0.071 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000412_455512d7-1fd8-4b97-896b-cc612a5c2d73): SELECT COUNT(*) FROM vol1 WHERE distance IS NULL
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000412_455512d7-1fd8-4b97-896b-cc612a5c2d73
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks determined at compile time: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local1537426670_0003
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:14,198 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.07 sec
+INFO  : MapReduce Total cumulative CPU time: 70 msec
+INFO  : Ended Job = job_local1537426670_0003
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.07 sec   HDFS Read: 24056 HDFS Write: 6613 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 70 msec
+INFO  : Completed executing command(queryId=hive_20261210000412_455512d7-1fd8-4b97-896b-cc612a5c2d73); Time taken: 1.149 seconds
++------+
+| _c0  |
++------+
+| 0    |
++------+
+1 row selected (1.249 seconds)
+
+==================================================================
+Q11. Création du dossier HDFS /user/cloudera/hive/data/db
+==================================================================
+Found 1 items
+drwxrwxrwx   - hadoop supergroup          0 2026-12-10 00:04 /user/cloudera/hive/data/db
+
+==================================================================
+Q12. CREATE EXTERNAL TABLE vol2
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000417_ae89afc7-4705-4ba1-af23-2a7f0b750f2b): CREATE EXTERNAL TABLE vol2 (year INT, month INT, day INT, fl STRING, dep STRING, arr STRING, distance INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY '\073' STORED AS TEXTFILE LOCATION '/user/cloudera/hive/data/db'
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000417_ae89afc7-4705-4ba1-af23-2a7f0b750f2b); Time taken: 0.004 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000417_ae89afc7-4705-4ba1-af23-2a7f0b750f2b): CREATE EXTERNAL TABLE vol2 (year INT, month INT, day INT, fl STRING, dep STRING, arr STRING, distance INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY '\073' STORED AS TEXTFILE LOCATION '/user/cloudera/hive/data/db'
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000417_ae89afc7-4705-4ba1-af23-2a7f0b750f2b); Time taken: 0.034 seconds
+No rows affected (0.053 seconds)
+
+==================================================================
+Q13. SELECT COUNT(*) FROM vol2 (table vide)
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.035 seconds)
+INFO  : Compiling command(queryId=hive_20261210000418_5ba49c98-9bc1-4faf-bfc2-98eb64f95b77): SELECT COUNT(*) FROM vol2
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:_c0, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000418_5ba49c98-9bc1-4faf-bfc2-98eb64f95b77); Time taken: 0.034 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000418_5ba49c98-9bc1-4faf-bfc2-98eb64f95b77): SELECT COUNT(*) FROM vol2
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000418_5ba49c98-9bc1-4faf-bfc2-98eb64f95b77
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks determined at compile time: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:0
+INFO  : Submitting tokens for job: job_local1829512978_0004
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:19,935 Stage-1 map = 0%,  reduce = 100%, Cumulative CPU 0.03 sec
+INFO  : MapReduce Total cumulative CPU time: 30 msec
+INFO  : Ended Job = job_local1829512978_0004
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.03 sec   HDFS Read: 12129 HDFS Write: 3458 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 30 msec
+INFO  : Completed executing command(queryId=hive_20261210000418_5ba49c98-9bc1-4faf-bfc2-98eb64f95b77); Time taken: 1.156 seconds
++------+
+| _c0  |
++------+
+| 0    |
++------+
+1 row selected (1.221 seconds)
+
+==================================================================
+Q14. hdfs dfs -put puis requêtes sur vol2
+==================================================================
+Found 1 items
+-rw-r--r--   1 hadoop supergroup       2924 2026-12-10 00:04 /user/cloudera/hive/data/db/vol.csv
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.034 seconds)
+INFO  : Compiling command(queryId=hive_20261210000422_952db31b-ba4c-47ea-996e-8c98bfcd5920): SELECT COUNT(*) FROM vol2
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:_c0, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000422_952db31b-ba4c-47ea-996e-8c98bfcd5920); Time taken: 0.034 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000422_952db31b-ba4c-47ea-996e-8c98bfcd5920): SELECT COUNT(*) FROM vol2
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000422_952db31b-ba4c-47ea-996e-8c98bfcd5920
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks determined at compile time: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local1182011073_0005
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:23,964 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.06 sec
+INFO  : MapReduce Total cumulative CPU time: 60 msec
+INFO  : Ended Job = job_local1182011073_0005
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.06 sec   HDFS Read: 30308 HDFS Write: 7019 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 60 msec
+INFO  : Completed executing command(queryId=hive_20261210000422_952db31b-ba4c-47ea-996e-8c98bfcd5920); Time taken: 1.145 seconds
++------+
+| _c0  |
++------+
+| 100  |
++------+
+1 row selected (1.221 seconds)
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000424_61537e9c-069b-4102-8ab6-ea2c2e3ef3b4): SELECT * FROM vol2 WHERE dep = 'IAD' LIMIT 10
+INFO  : No Stats for analyse@vol2, Columns: arr, month, distance, year, fl, day, dep
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:vol2.year, type:int, comment:null), FieldSchema(name:vol2.month, type:int, comment:null), FieldSchema(name:vol2.day, type:int, comment:null), FieldSchema(name:vol2.fl, type:string, comment:null), FieldSchema(name:vol2.dep, type:string, comment:null), FieldSchema(name:vol2.arr, type:string, comment:null), FieldSchema(name:vol2.distance, type:int, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000424_61537e9c-069b-4102-8ab6-ea2c2e3ef3b4); Time taken: 0.072 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000424_61537e9c-069b-4102-8ab6-ea2c2e3ef3b4): SELECT * FROM vol2 WHERE dep = 'IAD' LIMIT 10
+INFO  : Completed executing command(queryId=hive_20261210000424_61537e9c-069b-4102-8ab6-ea2c2e3ef3b4); Time taken: 0.0 seconds
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+| vol2.year  | vol2.month  | vol2.day  | vol2.fl  | vol2.dep  | vol2.arr  | vol2.distance  |
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+| 2008       | 1           | 3         | N772SW   | IAD       | TPA       | 810            |
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+1 row selected (0.123 seconds)
+
+==================================================================
+Q15. LOAD DATA LOCAL sans OVERWRITE dans vol2
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000426_b6e56c10-3650-4d15-9e8c-d51ca25f343a): LOAD DATA LOCAL INPATH '/tmp/vol.csv' INTO TABLE vol2
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000426_b6e56c10-3650-4d15-9e8c-d51ca25f343a); Time taken: 0.005 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000426_b6e56c10-3650-4d15-9e8c-d51ca25f343a): LOAD DATA LOCAL INPATH '/tmp/vol.csv' INTO TABLE vol2
+INFO  : Starting task [Stage-0:MOVE] in serial mode
+INFO  : Loading data to table analyse.vol2 from file:/tmp/vol.csv
+INFO  : Starting task [Stage-1:STATS] in serial mode
+INFO  : Executing stats task
+INFO  : Table analyse.vol2 stats: [numFiles=2, numRows=0, totalSize=5848, rawDataSize=0, numFilesErasureCoded=0]
+INFO  : Completed executing command(queryId=hive_20261210000426_b6e56c10-3650-4d15-9e8c-d51ca25f343a); Time taken: 0.043 seconds
+No rows affected (0.083 seconds)
+Found 2 items
+-rw-r--r--   1 hadoop supergroup       2924 2026-12-10 00:04 /user/cloudera/hive/data/db/vol.csv
+-rw-r--r--   1 hive   supergroup       2924 2026-12-10 00:04 /user/cloudera/hive/data/db/vol_copy_1.csv
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.034 seconds)
+INFO  : Compiling command(queryId=hive_20261210000427_d1713825-fa7c-4a20-978f-751fdf581db3): SELECT COUNT(*) FROM vol2
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:_c0, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000427_d1713825-fa7c-4a20-978f-751fdf581db3); Time taken: 0.032 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000427_d1713825-fa7c-4a20-978f-751fdf581db3): SELECT COUNT(*) FROM vol2
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000427_d1713825-fa7c-4a20-978f-751fdf581db3
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks determined at compile time: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local1153680503_0006
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:29,131 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.07 sec
+INFO  : MapReduce Total cumulative CPU time: 70 msec
+INFO  : Ended Job = job_local1153680503_0006
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.07 sec   HDFS Read: 48058 HDFS Write: 13073 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 70 msec
+INFO  : Completed executing command(queryId=hive_20261210000427_d1713825-fa7c-4a20-978f-751fdf581db3); Time taken: 1.146 seconds
++------+
+| _c0  |
++------+
+| 200  |
++------+
+1 row selected (1.219 seconds)
+
+==================================================================
+Q16. DESCRIBE FORMATTED vol2
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000430_503306f6-39d0-407a-894c-58d82c81169b): DESCRIBE FORMATTED vol2
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:col_name, type:string, comment:from deserializer), FieldSchema(name:data_type, type:string, comment:from deserializer), FieldSchema(name:comment, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000430_503306f6-39d0-407a-894c-58d82c81169b); Time taken: 0.006 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000430_503306f6-39d0-407a-894c-58d82c81169b): DESCRIBE FORMATTED vol2
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000430_503306f6-39d0-407a-894c-58d82c81169b); Time taken: 0.01 seconds
++-------------------------------+----------------------------------------------------+-----------------------+
+|           col_name            |                     data_type                      |        comment        |
++-------------------------------+----------------------------------------------------+-----------------------+
+| year                          | int                                                |                       |
+| month                         | int                                                |                       |
+| day                           | int                                                |                       |
+| fl                            | string                                             |                       |
+| dep                           | string                                             |                       |
+| arr                           | string                                             |                       |
+| distance                      | int                                                |                       |
+|                               | NULL                                               | NULL                  |
+| # Detailed Table Information  | NULL                                               | NULL                  |
+| Database:                     | analyse                                            | NULL                  |
+| OwnerType:                    | USER                                               | NULL                  |
+| Owner:                        | hive                                               | NULL                  |
+| CreateTime:                   | Thu Dec 10 00:04:17 UTC 2026                       | NULL                  |
+| LastAccessTime:               | UNKNOWN                                            | NULL                  |
+| Retention:                    | 0                                                  | NULL                  |
+| Location:                     | hdfs://namenode:8020/user/cloudera/hive/data/db    | NULL                  |
+| Table Type:                   | EXTERNAL_TABLE                                     | NULL                  |
+| Table Parameters:             | NULL                                               | NULL                  |
+|                               | EXTERNAL                                           | TRUE                  |
+|                               | bucketing_version                                  | 2                     |
+|                               | numFiles                                           | 2                     |
+|                               | numRows                                            | 0                     |
+|                               | rawDataSize                                        | 0                     |
+|                               | totalSize                                          | 5848                  |
+|                               | transient_lastDdlTime                              | 1796861066            |
+|                               | NULL                                               | NULL                  |
+| # Storage Information         | NULL                                               | NULL                  |
+| SerDe Library:                | org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe | NULL                  |
+| InputFormat:                  | org.apache.hadoop.mapred.TextInputFormat           | NULL                  |
+| OutputFormat:                 | org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat | NULL                  |
+| Compressed:                   | No                                                 | NULL                  |
+| Num Buckets:                  | -1                                                 | NULL                  |
+| Bucket Columns:               | []                                                 | NULL                  |
+| Sort Columns:                 | []                                                 | NULL                  |
+| Storage Desc Params:          | NULL                                               | NULL                  |
+|                               | field.delim                                        | ;                     |
+|                               | serialization.format                               | ;                     |
++-------------------------------+----------------------------------------------------+-----------------------+
+37 rows selected (0.051 seconds)
+
+==================================================================
+Q17. Requête simple vs agrégation
+==================================================================
+>>> SELECT * FROM vol2;
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.035 seconds)
+INFO  : Compiling command(queryId=hive_20261210000431_88ff2532-8fed-45d2-8a50-104cad35456c): SELECT * FROM vol2 LIMIT 5
+INFO  : No Stats for analyse@vol2, Columns: arr, month, distance, year, fl, day, dep
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:vol2.year, type:int, comment:null), FieldSchema(name:vol2.month, type:int, comment:null), FieldSchema(name:vol2.day, type:int, comment:null), FieldSchema(name:vol2.fl, type:string, comment:null), FieldSchema(name:vol2.dep, type:string, comment:null), FieldSchema(name:vol2.arr, type:string, comment:null), FieldSchema(name:vol2.distance, type:int, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000431_88ff2532-8fed-45d2-8a50-104cad35456c); Time taken: 0.034 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000431_88ff2532-8fed-45d2-8a50-104cad35456c): SELECT * FROM vol2 LIMIT 5
+INFO  : Completed executing command(queryId=hive_20261210000431_88ff2532-8fed-45d2-8a50-104cad35456c); Time taken: 0.0 seconds
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+| vol2.year  | vol2.month  | vol2.day  | vol2.fl  | vol2.dep  | vol2.arr  | vol2.distance  |
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+| 2008       | 1           | 3         | N772SW   | IAD       | TPA       | 810            |
+| 2008       | 1           | 3         | N428WN   | IND       | BWI       | 515            |
+| 2008       | 1           | 3         | N612SW   | IND       | BWI       | 515            |
+| 2008       | 1           | 3         | N464WN   | IND       | BWI       | 515            |
+| 2008       | 1           | 3         | N726SW   | IND       | JAX       | 688            |
++------------+-------------+-----------+----------+-----------+-----------+----------------+
+5 rows selected (0.05 seconds)
+>>> SELECT year, dep, COUNT(fl) FROM vol1 GROUP BY year, dep;
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.033 seconds)
+INFO  : Compiling command(queryId=hive_20261210000432_56ba5cfa-5ad3-4270-8f8d-f6e0eca2c874): SELECT year, dep, COUNT(fl) FROM vol1 GROUP BY year, dep
+INFO  : No Stats for analyse@vol1, Columns: year, fl, dep
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:year, type:int, comment:null), FieldSchema(name:dep, type:string, comment:null), FieldSchema(name:_c2, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000432_56ba5cfa-5ad3-4270-8f8d-f6e0eca2c874); Time taken: 0.039 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000432_56ba5cfa-5ad3-4270-8f8d-f6e0eca2c874): SELECT year, dep, COUNT(fl) FROM vol1 GROUP BY year, dep
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000432_56ba5cfa-5ad3-4270-8f8d-f6e0eca2c874
+INFO  : Total jobs = 1
+INFO  : Launching Job 1 out of 1
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks not specified. Estimated from input data size: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local1785454318_0007
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:33,355 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.03 sec
+INFO  : MapReduce Total cumulative CPU time: 30 msec
+INFO  : Ended Job = job_local1785454318_0007
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.03 sec   HDFS Read: 59960 HDFS Write: 13405 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 30 msec
+INFO  : Completed executing command(queryId=hive_20261210000432_56ba5cfa-5ad3-4270-8f8d-f6e0eca2c874); Time taken: 1.159 seconds
++-------+------+------+
+| year  | dep  | _c2  |
++-------+------+------+
+| 2008  | IAD  | 1    |
+| 2008  | IND  | 17   |
+| 2008  | ISP  | 28   |
+| 2008  | JAN  | 9    |
+| 2008  | JAX  | 23   |
+| 2008  | LAS  | 22   |
++-------+------+------+
+6 rows selected (1.238 seconds)
+
+==================================================================
+Q18. Sauvegarde CTAS vol1_bak
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+No rows affected (0.032 seconds)
+INFO  : Compiling command(queryId=hive_20261210000434_b944d036-f7d9-420a-a16f-bd744306f278): CREATE TABLE vol1_bak AS SELECT * FROM vol1
+INFO  : No Stats for analyse@vol1, Columns: arr, month, distance, year, fl, day, dep
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:vol1.year, type:int, comment:null), FieldSchema(name:vol1.month, type:int, comment:null), FieldSchema(name:vol1.day, type:int, comment:null), FieldSchema(name:vol1.fl, type:string, comment:null), FieldSchema(name:vol1.dep, type:string, comment:null), FieldSchema(name:vol1.arr, type:string, comment:null), FieldSchema(name:vol1.distance, type:int, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000434_b944d036-f7d9-420a-a16f-bd744306f278); Time taken: 0.106 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000434_b944d036-f7d9-420a-a16f-bd744306f278): CREATE TABLE vol1_bak AS SELECT * FROM vol1
+WARN  : Hive-on-MR is deprecated in Hive 2 and may not be available in the future versions. Consider using a different execution engine (i.e. tez) or using Hive 1.X releases.
+INFO  : Query ID = hive_20261210000434_b944d036-f7d9-420a-a16f-bd744306f278
+INFO  : Total jobs = 3
+INFO  : Launching Job 1 out of 3
+INFO  : Starting task [Stage-1:MAPRED] in serial mode
+INFO  : Number of reduce tasks determined at compile time: 1
+INFO  : In order to change the average load for a reducer (in bytes):
+INFO  :   set hive.exec.reducers.bytes.per.reducer=<number>
+INFO  : In order to limit the maximum number of reducers:
+INFO  :   set hive.exec.reducers.max=<number>
+INFO  : In order to set a constant number of reducers:
+INFO  :   set mapreduce.job.reduces=<number>
+INFO  : number of splits:1
+INFO  : Submitting tokens for job: job_local1422538937_0008
+INFO  : Executing with tokens: []
+INFO  : The url to track the job: http://localhost:8080/
+INFO  : Job running in-process (local Hadoop)
+INFO  : 2026-12-10 00:04:35,618 Stage-1 map = 100%,  reduce = 100%, Cumulative CPU 0.19 sec
+INFO  : MapReduce Total cumulative CPU time: 190 msec
+INFO  : Ended Job = job_local1422538937_0008
+INFO  : Starting task [Stage-7:CONDITIONAL] in serial mode
+INFO  : Stage-4 is selected by condition resolver.
+INFO  : Stage-3 is filtered out by condition resolver.
+INFO  : Stage-5 is filtered out by condition resolver.
+INFO  : Starting task [Stage-4:MOVE] in serial mode
+INFO  : Moving data to directory hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db/.hive-staging_hive_2026-12-10_00-04-34_393_1612644463423339084-3/-ext-10002 from hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db/.hive-staging_hive_2026-12-10_00-04-34_393_1612644463423339084-3/-ext-10004
+INFO  : Starting task [Stage-0:MOVE] in serial mode
+INFO  : Moving data to directory hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db/vol1_bak from hdfs://namenode:8020/opt/hive/data/warehouse/analyse.db/.hive-staging_hive_2026-12-10_00-04-34_393_1612644463423339084-3/-ext-10002
+INFO  : Starting task [Stage-8:DDL] in serial mode
+INFO  : Starting task [Stage-2:STATS] in serial mode
+INFO  : Executing stats task
+INFO  : Table analyse.vol1_bak stats: [numFiles=1, numRows=100, totalSize=2824, rawDataSize=2724, numFilesErasureCoded=0]
+INFO  : MapReduce Jobs Launched: 
+INFO  : Stage-Stage-1:  Cumulative CPU: 0.19 sec   HDFS Read: 66266 HDFS Write: 21328 HDFS EC Read: 0 SUCCESS
+INFO  : Total MapReduce CPU Time Spent: 190 msec
+INFO  : Completed executing command(queryId=hive_20261210000434_b944d036-f7d9-420a-a16f-bd744306f278); Time taken: 1.238 seconds
+100 rows affected (1.349 seconds)
+INFO  : Compiling command(queryId=hive_20261210000435_cfd1a8f3-f9dd-4fae-9997-bb268c1076af): SELECT COUNT(*) FROM vol1_bak
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:_c0, type:bigint, comment:null)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000435_cfd1a8f3-f9dd-4fae-9997-bb268c1076af); Time taken: 0.025 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000435_cfd1a8f3-f9dd-4fae-9997-bb268c1076af): SELECT COUNT(*) FROM vol1_bak
+INFO  : Completed executing command(queryId=hive_20261210000435_cfd1a8f3-f9dd-4fae-9997-bb268c1076af); Time taken: 0.0 seconds
++------+
+| _c0  |
++------+
+| 100  |
++------+
+1 row selected (0.04 seconds)
+
+==================================================================
+Q19. DROP TABLE vol1 et vol2, puis observation de HDFS
+==================================================================
+Connecting to jdbc:hive2://localhost:10000/analyse
+INFO  : Compiling command(queryId=hive_20261210000436_02c8abac-911d-468f-b964-9a119aa50e03): DROP TABLE vol1
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000436_02c8abac-911d-468f-b964-9a119aa50e03); Time taken: 0.006 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000436_02c8abac-911d-468f-b964-9a119aa50e03): DROP TABLE vol1
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000436_02c8abac-911d-468f-b964-9a119aa50e03); Time taken: 0.026 seconds
+No rows affected (0.063 seconds)
+INFO  : Compiling command(queryId=hive_20261210000436_be6034cb-454f-46d4-840a-dcf825bec281): DROP TABLE vol2
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:null, properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000436_be6034cb-454f-46d4-840a-dcf825bec281); Time taken: 0.004 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000436_be6034cb-454f-46d4-840a-dcf825bec281): DROP TABLE vol2
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000436_be6034cb-454f-46d4-840a-dcf825bec281); Time taken: 0.021 seconds
+No rows affected (0.029 seconds)
+INFO  : Compiling command(queryId=hive_20261210000436_bdf25ed1-4157-4513-9a20-176eecdfffe8): SHOW TABLES
+INFO  : Semantic Analysis Completed (retrial = false)
+INFO  : Created Hive schema: Schema(fieldSchemas:[FieldSchema(name:tab_name, type:string, comment:from deserializer)], properties:null)
+INFO  : Completed compiling command(queryId=hive_20261210000436_bdf25ed1-4157-4513-9a20-176eecdfffe8); Time taken: 0.003 seconds
+INFO  : Concurrency mode is disabled, not creating a lock manager
+INFO  : Executing command(queryId=hive_20261210000436_bdf25ed1-4157-4513-9a20-176eecdfffe8): SHOW TABLES
+INFO  : Starting task [Stage-0:DDL] in serial mode
+INFO  : Completed executing command(queryId=hive_20261210000436_bdf25ed1-4157-4513-9a20-176eecdfffe8); Time taken: 0.004 seconds
++-----------+
+| tab_name  |
++-----------+
+| vol1_bak  |
++-----------+
+1 row selected (0.021 seconds)
+--- /opt/hive/data/warehouse/analyse.db :
+Found 1 items
+drwxr-xr-x   - hive supergroup          0 2026-12-10 00:04 /opt/hive/data/warehouse/analyse.db/vol1_bak
+--- /user/cloudera/hive/data/db :
+Found 2 items
+-rw-r--r--   1 hadoop supergroup       2924 2026-12-10 00:04 /user/cloudera/hive/data/db/vol.csv
+-rw-r--r--   1 hive   supergroup       2924 2026-12-10 00:04 /user/cloudera/hive/data/db/vol_copy_1.csv
+--- Corbeille :
+ls: `/user/hive/.Trash': No such file or directory
+ls: `/user/cloudera/.Trash': No such file or directory
+--- fs.trash.interval :
+0
+
+==================================================================
+FIN DU TP - résultats enregistrés dans tp_hive_resultats.txt
+==================================================================
