@@ -1,0 +1,98 @@
+name: hadoop-lab
+
+services:
+  namenode:
+    image: ghcr.io/apache/hadoop:3.5.0
+    container_name: namenode
+    hostname: namenode
+    environment:
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-root/dfs/name/current
+    command: ["hdfs", "namenode"]
+    ports:
+      - "9870:9870"
+      - "8020:8020"
+    volumes:
+      - namenode_data:/tmp/hadoop-root/dfs/name
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    restart: unless-stopped
+
+  datanode:
+    image: ghcr.io/apache/hadoop:3.5.0
+    container_name: datanode
+    hostname: datanode
+    environment:
+      WAITFOR: namenode:8020
+    command: ["hdfs", "datanode"]
+    depends_on:
+      - namenode
+    ports:
+      - "9864:9864"
+    volumes:
+      - datanode_data:/tmp/hadoop-root/dfs/data
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    restart: unless-stopped
+
+  resourcemanager:
+    image: ghcr.io/apache/hadoop:3.5.0
+    container_name: resourcemanager
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    restart: unless-stopped
+
+  nodemanager:
+    image: ghcr.io/apache/hadoop:3.5.0
+    container_name: nodemanager
+    hostname: nodemanager
+    command: ["yarn", "nodemanager"]
+    depends_on:
+      - resourcemanager
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    restart: unless-stopped
+
+  hive-metastore:
+    image: apache/hive:4.0.0
+    container_name: hive-metastore
+    hostname: hive-metastore
+    environment:
+      SERVICE_NAME: metastore
+      HIVE_CUSTOM_CONF_DIR: /hive_custom_conf
+    ports:
+      - "9083:9083"
+    volumes:
+      - ./config:/hive_custom_conf:ro
+    depends_on:
+      - namenode
+    restart: unless-stopped
+
+  hive4:
+    image: apache/hive:4.0.0
+    container_name: hive4
+    hostname: hive4
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /hive_custom_conf
+      SERVICE_OPTS: "-Dhive.metastore.uris=thrift://hive-metastore:9083"
+      IS_RESUME: "true"
+    ports:
+      - "10000:10000"
+      - "10002:10002"
+    volumes:
+      - ./config:/hive_custom_conf:ro
+    depends_on:
+      - hive-metastore
+    restart: unless-stopped
+
+volumes:
+  namenode_data:
+  datanode_data:
