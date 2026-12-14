@@ -8,6 +8,8 @@ Travaux pratiques Big Data (ISGA) réalisés sur un cluster Hadoop local sous Do
 | [`hive-tp/`](hive-tp) | TP Hive : tables internes et externes, HiveQL, jobs MapReduce, `DROP TABLE` |
 | [`spark-tp/`](spark-tp) | TP Spark SQL : JSON imbriqué, `explode`, nettoyage, Spark SQL, Parquet |
 
+![Architecture du cluster](docs/architecture.png)
+
 ## Environnement
 
 | Service | Image | Rôle |
@@ -24,6 +26,8 @@ docker ps        # 6 conteneurs "Up"
 ```
 
 Interfaces : HDFS sur `http://localhost:9870`, YARN sur `http://localhost:8088`, HiveServer2 sur `localhost:10000`.
+
+![Requête Spark SQL et son résultat](docs/spark-sql.png)
 
 ## TP Hive — tables internes et externes
 
